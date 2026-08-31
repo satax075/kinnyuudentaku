@@ -1,0 +1,1842 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Finance Calc</title>
+
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#2563eb" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Finance Calc" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+    :root{
+      --bg:#f3f6fb;
+      --card:#ffffff;
+      --line:#dbe4f0;
+      --text:#111827;
+      --muted:#6b7280;
+      --placeholder:#cbd5e1;
+      --accent:#2563eb;
+      --accent-2:#0f172a;
+      --soft:#eff6ff;
+      --green:#059669;
+      --orange:#d97706;
+      --red:#dc2626;
+      --radius:18px;
+      --shadow:0 10px 28px rgba(15,23,42,.08);
+    }
+
+    *{
+      box-sizing:border-box;
+      -webkit-tap-highlight-color:transparent;
+    }
+
+    html,body{
+      margin:0;
+      padding:0;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+      background:linear-gradient(180deg,#eef4ff 0%,#f8fbff 100%);
+      color:var(--text);
+    }
+
+    body{
+      min-height:100vh;
+    }
+
+    #splash{
+      position:fixed;
+      inset:0;
+      z-index:9999;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:linear-gradient(180deg,#eaf2ff 0%,#f8fbff 100%);
+      opacity:1;
+      visibility:visible;
+      transition:opacity .45s ease, visibility .45s ease;
+    }
+
+    #splash.hide{
+      opacity:0;
+      visibility:hidden;
+      pointer-events:none;
+    }
+
+    .splash-inner{
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      gap:14px;
+      padding:24px;
+      text-align:center;
+    }
+
+    .splash-title{
+      font-size:24px;
+      font-weight:800;
+      letter-spacing:.3px;
+      color:#0f172a;
+    }
+
+    .splash-icon{
+      width:108px;
+      height:108px;
+      border-radius:24px;
+      object-fit:cover;
+      box-shadow:0 12px 30px rgba(37,99,235,.18);
+      background:#fff;
+    }
+
+    .app{
+      max-width:980px;
+      margin:0 auto;
+      padding:16px 14px 28px;
+    }
+
+    .topbar{
+      margin-bottom:14px;
+    }
+
+    .brand{
+      font-size:24px;
+      font-weight:800;
+      letter-spacing:.2px;
+    }
+
+    .tabs{
+      display:flex;
+      gap:8px;
+      overflow:auto;
+      padding-bottom:4px;
+      margin-bottom:14px;
+      scrollbar-width:none;
+    }
+
+    .tabs::-webkit-scrollbar{display:none}
+
+    .tab-btn{
+      border:none;
+      background:#e5edf8;
+      color:#334155;
+      white-space:nowrap;
+      padding:12px 14px;
+      border-radius:999px;
+      font-size:14px;
+      font-weight:800;
+      cursor:pointer;
+      min-height:44px;
+    }
+
+    .tab-btn.active{
+      background:var(--accent);
+      color:#fff;
+    }
+
+    .tab{display:none}
+    .tab.active{display:block}
+
+    .card{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:14px;
+      margin-bottom:14px;
+    }
+
+    .section-head{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:8px;
+      margin-bottom:12px;
+      flex-wrap:wrap;
+    }
+
+    .section-title{
+      font-size:18px;
+      font-weight:800;
+      margin:0;
+    }
+
+    .small{
+      font-size:12px;
+      color:var(--muted);
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px;
+    }
+
+    @media (max-width:720px){
+      .grid{grid-template-columns:1fr}
+    }
+
+    .field label{
+      display:block;
+      margin:0 0 6px;
+      font-size:12px;
+      font-weight:800;
+      color:#475569;
+    }
+
+    .field input,.field select{
+      width:100%;
+      border:1px solid var(--line);
+      background:#fff;
+      border-radius:14px;
+      padding:13px 12px;
+      font-size:16px;
+      outline:none;
+      min-height:48px;
+      color:var(--text);
+    }
+
+    .field input::placeholder{
+      color:var(--placeholder);
+    }
+
+    .field input:focus,.field select:focus{
+      border-color:#93c5fd;
+      box-shadow:0 0 0 4px rgba(37,99,235,.12);
+    }
+
+    .row{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    .btn{
+      border:none;
+      border-radius:14px;
+      padding:13px 14px;
+      min-height:46px;
+      font-size:14px;
+      font-weight:800;
+      cursor:pointer;
+      background:var(--accent);
+      color:#fff;
+    }
+
+    .btn.secondary{background:#64748b}
+
+    .seg{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+    }
+
+    .seg button{
+      border:none;
+      background:#e5edf8;
+      color:#334155;
+      padding:11px 14px;
+      border-radius:999px;
+      font-weight:800;
+      min-height:42px;
+      cursor:pointer;
+    }
+
+    .seg button.active{
+      background:var(--accent-2);
+      color:#fff;
+    }
+
+    .stats{
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:10px;
+    }
+
+    @media (max-width:560px){
+      .stats{grid-template-columns:1fr}
+    }
+
+    .stat{
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:14px;
+      background:#fff;
+    }
+
+    .stat .label{
+      font-size:12px;
+      color:var(--muted);
+      margin-bottom:6px;
+      font-weight:700;
+    }
+
+    .stat .value{
+      font-size:22px;
+      line-height:1.25;
+      font-weight:800;
+      word-break:break-word;
+    }
+
+    .stat .sub{
+      margin-top:6px;
+      font-size:12px;
+      color:var(--muted);
+    }
+
+    .positive{color:var(--green)}
+    .negative{color:var(--red)}
+
+    .canvas-wrap{
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:10px;
+      margin-top:12px;
+      background:#fff;
+    }
+
+    details{
+      border:1px solid var(--line);
+      border-radius:16px;
+      background:#fff;
+      padding:0 12px;
+      margin-top:12px;
+    }
+
+    summary{
+      cursor:pointer;
+      list-style:none;
+      font-weight:800;
+      padding:14px 2px;
+    }
+
+    summary::-webkit-details-marker{display:none}
+
+    .list{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      padding-bottom:12px;
+    }
+
+    .item{
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:12px;
+      background:#fff;
+    }
+
+    .item-top{
+      display:flex;
+      justify-content:space-between;
+      gap:8px;
+      align-items:flex-start;
+    }
+
+    .item-name{
+      font-weight:800;
+      font-size:14px;
+    }
+
+    .item-meta{
+      font-size:12px;
+      color:var(--muted);
+      margin-top:4px;
+      line-height:1.5;
+    }
+
+    .item-actions{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      margin-top:10px;
+    }
+
+    .ghost{
+      background:#eef2f7;
+      color:#334155;
+      border:none;
+      border-radius:12px;
+      padding:10px 12px;
+      font-weight:800;
+      cursor:pointer;
+      min-height:40px;
+    }
+
+    .calc-display{
+      width:100%;
+      min-height:88px;
+      border-radius:18px;
+      background:#0f172a;
+      color:#fff;
+      padding:16px;
+      display:flex;
+      align-items:flex-end;
+      justify-content:flex-end;
+      font-size:32px;
+      word-break:break-all;
+      margin-bottom:12px;
+    }
+
+    .calc-grid{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:10px;
+    }
+
+    .calc-btn{
+      border:none;
+      border-radius:16px;
+      min-height:60px;
+      font-size:20px;
+      font-weight:800;
+      cursor:pointer;
+      background:#e5e7eb;
+      color:#111827;
+    }
+
+    .calc-btn.op{background:#dbeafe;color:#1d4ed8}
+    .calc-btn.eq{background:var(--accent);color:#fff}
+    .calc-btn.ac{background:#fee2e2;color:#b91c1c}
+    .calc-btn.zero{grid-column:span 2}
+
+    .hide{display:none !important}
+
+    .compare-grid{
+      display:grid;
+      gap:10px;
+    }
+
+    .compare-table{
+      width:100%;
+      border-collapse:collapse;
+      font-size:13px;
+      margin-top:10px;
+    }
+
+    .compare-table th,.compare-table td{
+      border-bottom:1px solid var(--line);
+      text-align:left;
+      padding:10px 6px;
+      vertical-align:top;
+    }
+
+    .compare-table th{
+      color:#475569;
+      font-size:12px;
+      white-space:nowrap;
+    }
+
+    .chart-note{
+      font-size:12px;
+      color:var(--muted);
+      margin-top:8px;
+    }
+</style>
+</head>
+<body>
+<div id="splash">
+    <div class="splash-inner">
+      <div class="splash-title">Finance Calc</div>
+      <img src="icon-512.png" alt="Finance Calc icon" class="splash-icon" />
+    </div>
+</div>
+
+<div class="app">
+    <div class="topbar">
+      <div class="brand">Finance Calc</div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="tab-calc">電卓</button>
+      <button class="tab-btn" data-tab="tab-loan">ローン</button>
+      <button class="tab-btn" data-tab="tab-invest">投資</button>
+      <button class="tab-btn" data-tab="tab-withdraw">取り崩し</button>
+      <button class="tab-btn" data-tab="tab-assets">資産</button>
+    </div>
+
+    <div class="tab active" id="tab-calc">
+      <div class="card">
+        <div class="calc-display" id="calcDisplay">0</div>
+        <div class="calc-grid">
+          <button class="calc-btn ac" onclick="pressCalc('AC')">AC</button>
+          <button class="calc-btn ac" onclick="pressCalc('DEL')">DEL</button>
+          <button class="calc-btn op" onclick="pressCalc('%')">%</button>
+          <button class="calc-btn op" onclick="pressCalc('/')">÷</button>
+
+          <button class="calc-btn" onclick="pressCalc('7')">7</button>
+          <button class="calc-btn" onclick="pressCalc('8')">8</button>
+          <button class="calc-btn" onclick="pressCalc('9')">9</button>
+          <button class="calc-btn op" onclick="pressCalc('*')">×</button>
+
+          <button class="calc-btn" onclick="pressCalc('4')">4</button>
+          <button class="calc-btn" onclick="pressCalc('5')">5</button>
+          <button class="calc-btn" onclick="pressCalc('6')">6</button>
+          <button class="calc-btn op" onclick="pressCalc('-')">−</button>
+
+          <button class="calc-btn" onclick="pressCalc('1')">1</button>
+          <button class="calc-btn" onclick="pressCalc('2')">2</button>
+          <button class="calc-btn" onclick="pressCalc('3')">3</button>
+          <button class="calc-btn op" onclick="pressCalc('+')">＋</button>
+
+          <button class="calc-btn zero" onclick="pressCalc('0')">0</button>
+          <button class="calc-btn" onclick="pressCalc('.')">.</button>
+          <button class="calc-btn eq" onclick="pressCalc('=')">＝</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <div class="section-title">履歴</div>
+          <button class="ghost" onclick="clearCalcHistory()">履歴削除</button>
+        </div>
+        <div id="calcHistoryList" class="list"></div>
+      </div>
+    </div>
+
+    <div class="tab" id="tab-loan">
+      <div class="card">
+        <div class="section-head">
+          <div class="section-title">ローン返済</div>
+        </div>
+
+        <div class="grid">
+          <div class="field">
+            <label>借入額</label>
+            <input id="loanAmount" type="text" inputmode="numeric" placeholder="30,000,000" />
+          </div>
+          <div class="field">
+            <label>年利 %</label>
+            <input id="loanRate" type="number" step="0.01" inputmode="decimal" placeholder="1.2" />
+          </div>
+          <div class="field">
+            <label>年数</label>
+            <input id="loanYears" type="number" inputmode="numeric" placeholder="35" />
+          </div>
+          <div class="field">
+            <label>ボーナス回数</label>
+            <select id="loanBonusFreq">
+              <option value="0">なし</option>
+              <option value="1">年1回</option>
+              <option value="2">年2回</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>ボーナス返済額 / 回</label>
+            <input id="loanBonusAmount" type="text" inputmode="numeric" placeholder="0" />
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px;">
+          <button class="btn" onclick="runLoan()">計算</button>
+          <button class="btn secondary" onclick="saveLoanPlan()">比較保存</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="stats">
+          <div class="stat">
+            <div class="label">毎月返済</div>
+            <div class="value" id="loanMonthlyPayment">-</div>
+          </div>
+          <div class="stat">
+            <div class="label">ボーナス月返済</div>
+            <div class="value" id="loanBonusPayment">-</div>
+          </div>
+          <div class="stat">
+            <div class="label">総返済額</div>
+            <div class="value" id="loanTotalPayment">-</div>
+          </div>
+          <div class="stat">
+            <div class="label">利息合計</div>
+            <div class="value" id="loanTotalInterest">-</div>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="loanChart" height="140"></canvas>
+        </div>
+
+        <details>
+          <summary>比較</summary>
+          <div class="canvas-wrap">
+            <canvas id="loanCompareChart" height="170"></canvas>
+          </div>
+          <div id="loanCompareWrap" class="compare-grid"></div>
+        </details>
+      </div>
+    </div>
+
+    <div class="tab" id="tab-invest">
+      <div class="card">
+        <div class="section-head">
+          <div class="section-title">投資試算</div>
+        </div>
+
+        <div class="seg" id="investModeSeg">
+          <button class="active" data-invest-mode="lump">一括</button>
+          <button data-invest-mode="monthly">積立</button>
+        </div>
+
+        <div class="grid" style="margin-top:12px;">
+          <div class="field">
+            <label>初期投資</label>
+            <input id="investInitial" type="text" inputmode="numeric" placeholder="1,000,000" />
+          </div>
+          <div class="field invest-monthly-only hide">
+            <label>毎月積立</label>
+            <input id="investMonthly" type="text" inputmode="numeric" placeholder="50,000" />
+          </div>
+          <div class="field">
+            <label>年利 %</label>
+            <input id="investRate" type="number" step="0.01" inputmode="decimal" placeholder="5" />
+          </div>
+          <div class="field">
+            <label>手数料 %</label>
+            <input id="investFee" type="number" step="0.01" inputmode="decimal" placeholder="0.2" />
+          </div>
+          <div class="field">
+            <label>年数</label>
+            <input id="investYears" type="number" inputmode="numeric" placeholder="20" />
+          </div>
+          <div class="field">
+            <label>税率 %</label>
+            <input id="investTax" type="number" step="0.01" inputmode="decimal" placeholder="20.315" value="20.315" />
+          </div>
+          <div class="field">
+            <label>ボーナス積立</label>
+            <input id="investBonusAmount" type="text" inputmode="numeric" placeholder="0" />
+          </div>
+          <div class="field">
+            <label>回数</label>
+            <select id="investBonusFreq">
+              <option value="0">なし</option>
+              <option value="1">年1回</option>
+              <option value="2">年2回</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px;">
+          <button class="btn" onclick="runInvestment()">計算</button>
+          <button class="btn secondary" onclick="saveInvestmentPlan()">比較保存</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="stats">
+          <div class="stat">
+            <div class="label">投下元本</div>
+            <div class="value" id="investPrincipal">-</div>
+          </div>
+          <div class="stat">
+            <div class="label">最終評価額</div>
+            <div class="value" id="investFinal">-</div>
+            <div class="sub" id="investAfterTax">(-)</div>
+          </div>
+          <div class="stat">
+            <div class="label">利益</div>
+            <div class="value" id="investProfit">-</div>
+          </div>
+          <div class="stat">
+            <div class="label">実質年利</div>
+            <div class="value" id="investNetRate">-</div>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="investChart" height="140"></canvas>
+        </div>
+
+        <details>
+          <summary>比較</summary>
+          <div class="canvas-wrap">
+            <canvas id="investCompareChart" height="170"></canvas>
+          </div>
+          <div id="investCompareWrap" class="compare-grid"></div>
+        </details>
+      </div>
+    </div>
+
+    <div class="tab" id="tab-withdraw">
+      <div class="card">
+        <div class="section-head">
+          <div class="section-title">取り崩し</div>
+        </div>
+
+        <div class="grid">
+          <div class="field">
+            <label>初期資産</label>
+            <input id="wdInitial" type="text" inputmode="numeric" placeholder="30,000,000" />
+          </div>
+          <div class="field">
+            <label>毎月取り崩し</label>
+            <input id="wdMonthly" type="text" inputmode="numeric" placeholder="150,000" />
+          </div>
+          <div class="field">
+            <label>年利 %</label>
+            <input id="wdRate" type="number" step="0.01" inputmode="decimal" placeholder="3" />
+          </div>
+          <div class="field">
+            <label>手数料 %</label>
+            <input id="wdFee" type="number" step="0.01" inputmode="decimal" placeholder="0.2" />
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px;">
+          <button class="btn" onclick="runWithdraw()">計算</button>
+          <button class="btn secondary" onclick="saveWithdrawPlan()">比較保存</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="stats">
+          <div class="stat">
+            <div class="label">持つ期間</div>
+            <div class="value" id="wdMonths">-</div>
+          </div>
+          <div class="stat">
+            <div class="label">実質年利</div>
+            <div class="value" id="wdNetRate">-</div>
+          </div>
+          <div class="stat">
+            <div class="label">累計取り崩し</div>
+            <div class="value" id="wdTotalOut">-</div>
+          </div>
+          <div class="stat">
+            <div class="label">最終月残高</div>
+            <div class="value" id="wdLastBalance">-</div>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="withdrawChart" height="140"></canvas>
+        </div>
+
+        <details>
+          <summary>比較</summary>
+          <div class="canvas-wrap">
+            <canvas id="withdrawCompareChart" height="170"></canvas>
+          </div>
+          <div id="withdrawCompareWrap" class="compare-grid"></div>
+        </details>
+      </div>
+    </div>
+
+    <div class="tab" id="tab-assets">
+      <div class="card">
+        <div class="section-head">
+          <div class="section-title">資産管理</div>
+        </div>
+
+        <div class="grid">
+          <div class="field"><label>現金</label><input id="assetCash" type="text" inputmode="numeric" placeholder="0" /></div>
+          <div class="field"><label>預金</label><input id="assetDeposit" type="text" inputmode="numeric" placeholder="0" /></div>
+          <div class="field"><label>投資</label><input id="assetInvest" type="text" inputmode="numeric" placeholder="0" /></div>
+          <div class="field"><label>NISA</label><input id="assetNisa" type="text" inputmode="numeric" placeholder="0" /></div>
+          <div class="field"><label>iDeCo等</label><input id="assetPension" type="text" inputmode="numeric" placeholder="0" /></div>
+          <div class="field"><label>保険</label><input id="assetInsurance" type="text" inputmode="numeric" placeholder="0" /></div>
+          <div class="field"><label>その他資産</label><input id="assetOther" type="text" inputmode="numeric" placeholder="0" /></div>
+          <div class="field"><label>住宅ローン残高</label><input id="debtHome" type="text" inputmode="numeric" placeholder="0" /></div>
+          <div class="field"><label>その他負債</label><input id="debtOther" type="text" inputmode="numeric" placeholder="0" /></div>
+        </div>
+
+        <div class="row" style="margin-top:10px;">
+          <button class="btn" onclick="runAssets()">計算</button>
+          <button class="btn secondary" onclick="saveAssetSnapshot()">記録</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="stats">
+          <div class="stat">
+            <div class="label">総資産</div>
+            <div class="value" id="assetTotalAssets">-</div>
+          </div>
+          <div class="stat">
+            <div class="label">総負債</div>
+            <div class="value" id="assetTotalDebts">-</div>
+          </div>
+          <div class="stat">
+            <div class="label">純資産</div>
+            <div class="value" id="assetNetWorth">-</div>
+          </div>
+          <div class="stat">
+            <div class="label">前回との差</div>
+            <div class="value" id="assetDiff">-</div>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="assetStackChart" height="180"></canvas>
+        </div>
+        <div class="chart-note">左: 負債 / 右: 資産</div>
+
+        <details open>
+          <summary>記録</summary>
+          <div id="assetHistoryWrap" class="list"></div>
+        </details>
+      </div>
+    </div>
+</div>
+
+<script>
+    const STORAGE_KEYS = {
+      calcHistory: 'fc_calc_history_v3',
+      calcState: 'fc_calc_state_v3',
+      inputs: 'fc_inputs_v3',
+      investPlans: 'fc_invest_plans_v3',
+      loanPlans: 'fc_loan_plans_v3',
+      withdrawPlans: 'fc_withdraw_plans_v3',
+      assetHistory: 'fc_asset_history_v3'
+    };
+
+    const LIMITS = {
+      calcHistoryDays: 7,
+      calcHistoryMax: 50,
+      compareMax: 5,
+      assetHistoryMax: 20
+    };
+
+    const CHART_COLORS = ['#2563eb','#059669','#d97706','#dc2626','#7c3aed','#0ea5e9','#f43f5e'];
+
+    let investChart = null;
+    let investCompareChart = null;
+    let loanChart = null;
+    let loanCompareChart = null;
+    let withdrawChart = null;
+    let withdrawCompareChart = null;
+    let assetStackChart = null;
+
+    let lastInvestResult = null;
+    let lastLoanResult = null;
+    let lastWithdrawResult = null;
+
+    let currentInvestMode = 'lump';
+    let calcExpression = '';
+
+    function nowTs(){ return Date.now(); }
+
+    function saveLS(key, data){
+      localStorage.setItem(key, JSON.stringify(data));
+    }
+
+    function loadLS(key, fallback){
+      try{
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      }catch(e){
+        return fallback;
+      }
+    }
+
+    function uid(){
+      return 'id_' + Math.random().toString(36).slice(2,10) + '_' + Date.now().toString(36);
+    }
+
+    function fmtDate(ts){
+      const d = new Date(ts);
+      const y = d.getFullYear();
+      const m = String(d.getMonth()+1).padStart(2,'0');
+      const day = String(d.getDate()).padStart(2,'0');
+      const h = String(d.getHours()).padStart(2,'0');
+      const mi = String(d.getMinutes()).padStart(2,'0');
+      return `${y}/${m}/${day} ${h}:${mi}`;
+    }
+
+    function escapeHtml(str){
+      return String(str)
+        .replaceAll('&','&amp;')
+        .replaceAll('<','&lt;')
+        .replaceAll('>','&gt;')
+        .replaceAll('"','&quot;')
+        .replaceAll("'","&#39;");
+    }
+
+    function formatWithCommas(value){
+      if (value === null || value === undefined) return '';
+      const str = String(value).replace(/,/g,'').replace(/[^\d.-]/g,'');
+      if (str === '' || str === '-' || str === '.' || str === '-.') return str;
+      const numVal = Number(str);
+      if (isNaN(numVal)) return '';
+      const parts = str.split('.');
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      return parts.join('.');
+    }
+
+    function parseNumberString(value){
+      if (value === null || value === undefined) return 0;
+      const cleaned = String(value).replace(/,/g,'').trim();
+      const v = parseFloat(cleaned);
+      return isNaN(v) ? 0 : v;
+    }
+
+    function getNum(id){
+      return parseNumberString(document.getElementById(id).value);
+    }
+
+    function yen(v){
+      if (!isFinite(v)) return '-';
+      return Number(v).toLocaleString('ja-JP',{maximumFractionDigits:0}) + '円';
+    }
+
+    function num(v,d=2){
+      if (!isFinite(v)) return '-';
+      return Number(v).toLocaleString('ja-JP',{maximumFractionDigits:d});
+    }
+
+    function pct(v,d=2){
+      if (!isFinite(v)) return '-';
+      return num(v,d) + '%';
+    }
+
+    function monthsToJa(m){
+      const y = Math.floor(m / 12);
+      const mm = m % 12;
+      if (y <= 0) return `${m}ヶ月`;
+      if (mm === 0) return `${y}年`;
+      return `${y}年${mm}ヶ月`;
+    }
+
+    function setupCommaInputs(ids){
+      ids.forEach(id=>{
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('input', ()=>{
+          const oldValue = el.value;
+          const oldPos = el.selectionStart || oldValue.length;
+          const commasBefore = (oldValue.slice(0, oldPos).match(/,/g) || []).length;
+          el.value = formatWithCommas(el.value);
+          const newPosBase = oldPos;
+          const commasAfter = (el.value.slice(0, newPosBase).match(/,/g) || []).length;
+          const adjusted = newPosBase + (commasAfter - commasBefore);
+          try{ el.setSelectionRange(adjusted, adjusted); }catch(e){}
+          saveInputs();
+        });
+        el.addEventListener('blur', ()=>{
+          el.value = formatWithCommas(el.value);
+          saveInputs();
+        });
+      });
+    }
+
+    const commaInputIds = [
+      'loanAmount','loanBonusAmount',
+      'investInitial','investMonthly','investBonusAmount',
+      'wdInitial','wdMonthly',
+      'assetCash','assetDeposit','assetInvest','assetNisa','assetPension','assetInsurance','assetOther','debtHome','debtOther'
+    ];
+
+    const trackedInputs = [
+      'investInitial','investMonthly','investRate','investFee','investYears','investTax','investBonusAmount','investBonusFreq',
+      'loanAmount','loanRate','loanYears','loanBonusFreq','loanBonusAmount',
+      'wdInitial','wdMonthly','wdRate','wdFee',
+      'assetCash','assetDeposit','assetInvest','assetNisa','assetPension','assetInsurance','assetOther','debtHome','debtOther'
+    ];
+
+    function saveInputs(){
+      const data = {};
+      trackedInputs.forEach(id=>{
+        const el = document.getElementById(id);
+        if (el) data[id] = el.value;
+      });
+      data.investMode = currentInvestMode;
+      saveLS(STORAGE_KEYS.inputs, data);
+    }
+
+    function loadInputs(){
+      const data = loadLS(STORAGE_KEYS.inputs, {});
+      trackedInputs.forEach(id=>{
+        const el = document.getElementById(id);
+        if (el && data[id] !== undefined) el.value = data[id];
+      });
+      if (data.investMode === 'monthly') setInvestMode('monthly');
+      else setInvestMode('lump');
+
+      commaInputIds.forEach(id=>{
+        const el = document.getElementById(id);
+        if (el) el.value = formatWithCommas(el.value);
+      });
+    }
+
+    trackedInputs.forEach(id=>{
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (!commaInputIds.includes(id)) {
+        el.addEventListener('input', saveInputs);
+      }
+      if (el.tagName === 'SELECT') el.addEventListener('change', saveInputs);
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+        document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    function sanitizeCalcHistory(list){
+      const cutoff = nowTs() - LIMITS.calcHistoryDays * 24 * 60 * 60 * 1000;
+      return (list || [])
+        .filter(x => x.ts >= cutoff)
+        .sort((a,b)=>b.ts-a.ts)
+        .slice(0, LIMITS.calcHistoryMax);
+    }
+
+    function updateCalcDisplay(val){
+      document.getElementById('calcDisplay').textContent = val || '0';
+      saveLS(STORAGE_KEYS.calcState, { expression: calcExpression });
+    }
+
+    function addCalcHistory(expr, result){
+      const list = sanitizeCalcHistory(loadLS(STORAGE_KEYS.calcHistory, []));
+      list.unshift({ id: uid(), expr, result: String(result), ts: nowTs() });
+      saveLS(STORAGE_KEYS.calcHistory, sanitizeCalcHistory(list));
+      renderCalcHistory();
+    }
+
+    function renderCalcHistory(){
+      const wrap = document.getElementById('calcHistoryList');
+      const list = sanitizeCalcHistory(loadLS(STORAGE_KEYS.calcHistory, []));
+      saveLS(STORAGE_KEYS.calcHistory, list);
+
+      if (!list.length){
+        wrap.innerHTML = '<div class="small">履歴なし</div>';
+        return;
+      }
+
+      wrap.innerHTML = list.map(item => `
+        <div class="item">
+          <div class="item-name">${escapeHtml(item.expr)} = ${escapeHtml(item.result)}</div>
+          <div class="item-meta">${fmtDate(item.ts)}</div>
+        </div>
+      `).join('');
+    }
+
+    function clearCalcHistory(){
+      saveLS(STORAGE_KEYS.calcHistory, []);
+      renderCalcHistory();
+    }
+
+    function formatCalcPreview(expr){
+      if (!expr) return '0';
+      return expr.replace(/\*/g,'×').replace(/\//g,'÷');
+    }
+
+    function pressCalc(val){
+      if (val === 'AC'){
+        calcExpression = '';
+        updateCalcDisplay('0');
+        return;
+      }
+      if (val === 'DEL'){
+        calcExpression = calcExpression.slice(0,-1);
+        updateCalcDisplay(calcExpression ? formatCalcPreview(calcExpression) : '0');
+        return;
+      }
+      if (val === '='){
+        try{
+          if (!calcExpression.trim()) return;
+          const exprBefore = calcExpression;
+          const result = Function('"use strict"; return (' + calcExpression + ')')();
+          const displayResult = Number(result).toLocaleString('ja-JP',{maximumFractionDigits:10});
+          calcExpression = String(result);
+          updateCalcDisplay(displayResult);
+          addCalcHistory(exprBefore, displayResult);
+        }catch(e){
+          calcExpression = '';
+          updateCalcDisplay('Error');
+        }
+        return;
+      }
+      if (val === '%'){
+        const match = calcExpression.match(/(\d+(\.\d+)?)$/);
+        if (match){
+          const n = parseFloat(match[1]);
+          calcExpression = calcExpression.slice(0,-match[1].length) + String(n / 100);
+          updateCalcDisplay(formatCalcPreview(calcExpression));
+        }
+        return;
+      }
+      const ops = ['+','-','*','/','.'];
+      const last = calcExpression.slice(-1);
+      if (ops.includes(val) && ops.includes(last)){
+        calcExpression = calcExpression.slice(0,-1) + val;
+      }else{
+        calcExpression += val;
+      }
+      updateCalcDisplay(formatCalcPreview(calcExpression));
+    }
+
+    document.addEventListener('keydown', (e)=>{
+      const k = e.key;
+      if ((k >= '0' && k <= '9') || ['+','-','*','/','.'].includes(k)) pressCalc(k);
+      else if (k === 'Enter') pressCalc('=');
+      else if (k === 'Backspace') pressCalc('DEL');
+      else if (k === 'Escape') pressCalc('AC');
+      else if (k === '%') pressCalc('%');
+    });
+
+    function setInvestMode(mode){
+      currentInvestMode = mode;
+      document.querySelectorAll('#investModeSeg button').forEach(b=>{
+        b.classList.toggle('active', b.dataset.investMode === mode);
+      });
+      document.querySelectorAll('.invest-monthly-only').forEach(el=>{
+        el.classList.toggle('hide', mode !== 'monthly');
+      });
+      saveInputs();
+    }
+
+    document.querySelectorAll('#investModeSeg button').forEach(btn=>{
+      btn.addEventListener('click', ()=> setInvestMode(btn.dataset.investMode));
+    });
+
+    function renderLineChart(chartRef, canvasId, labels, datasets, yAsYen=true){
+      const ctx = document.getElementById(canvasId).getContext('2d');
+      if (chartRef && typeof chartRef.destroy === 'function') chartRef.destroy();
+      return new Chart(ctx,{
+        type:'line',
+        data:{ labels, datasets },
+        options:{
+          responsive:true,
+          interaction:{mode:'nearest',intersect:false},
+          plugins:{legend:{position:'top'}},
+          scales:{
+            y:{
+              ticks:{
+                callback:v=> yAsYen ? Number(v).toLocaleString('ja-JP') + '円' : v
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function runInvestment(){
+      const initial = getNum('investInitial');
+      const monthly = currentInvestMode === 'monthly' ? getNum('investMonthly') : 0;
+      const rate = getNum('investRate');
+      const fee = getNum('investFee');
+      const years = Math.max(0, Math.floor(getNum('investYears')));
+      const tax = getNum('investTax');
+      const bonusAmount = getNum('investBonusAmount');
+      const bonusFreq = parseInt(document.getElementById('investBonusFreq').value,10) || 0;
+
+      const netAnnualRate = rate - fee;
+      const monthlyRate = netAnnualRate / 100 / 12;
+
+      if (years <= 0){
+        setInvestmentResult(null);
+        return;
+      }
+
+      let balance = initial;
+      let principal = initial;
+      const timeline = [];
+      const totalMonths = years * 12;
+
+      for (let m = 1; m <= totalMonths; m++){
+        balance *= (1 + monthlyRate);
+
+        if (currentInvestMode === 'monthly'){
+          balance += monthly;
+          principal += monthly;
+        }
+
+        if (bonusFreq > 0){
+          const monthInYear = ((m - 1) % 12) + 1;
+          if ((bonusFreq === 1 && monthInYear === 12) ||
+              (bonusFreq === 2 && (monthInYear === 6 || monthInYear === 12))){
+            balance += bonusAmount;
+            principal += bonusAmount;
+          }
+        }
+
+        if (m % 12 === 0 || m === totalMonths){
+          timeline.push({
+            year: Math.ceil(m / 12),
+            balance,
+            principal
+          });
+        }
+      }
+
+      const finalValue = balance;
+      const profit = finalValue - principal;
+      const afterTax = principal + Math.max(0, profit) * (1 - tax / 100) + Math.min(0, profit);
+
+      lastInvestResult = {
+        id: uid(),
+        mode: currentInvestMode === 'lump' ? '一括' : '積立',
+        initial, monthly, rate, fee, years, tax, bonusAmount, bonusFreq,
+        principal, finalValue, profit, afterTax, netAnnualRate, timeline,
+        ts: nowTs()
+      };
+
+      setInvestmentResult(lastInvestResult);
+      renderInvestChart(timeline);
+      renderInvestmentCompare();
+      saveInputs();
+    }
+
+    function setInvestmentResult(r){
+      if (!r){
+        document.getElementById('investPrincipal').textContent = '-';
+        document.getElementById('investFinal').textContent = '-';
+        document.getElementById('investAfterTax').textContent = '(-)';
+        document.getElementById('investProfit').textContent = '-';
+        document.getElementById('investProfit').className = 'value';
+        document.getElementById('investNetRate').textContent = '-';
+        return;
+      }
+      document.getElementById('investPrincipal').textContent = yen(r.principal);
+      document.getElementById('investFinal').textContent = yen(r.finalValue);
+      document.getElementById('investAfterTax').textContent = '(' + yen(r.afterTax) + ')';
+      const profitEl = document.getElementById('investProfit');
+      profitEl.textContent = yen(r.profit);
+      profitEl.className = 'value ' + (r.profit >= 0 ? 'positive' : 'negative');
+      document.getElementById('investNetRate').textContent = pct(r.netAnnualRate);
+    }
+
+    function renderInvestChart(timeline){
+      investChart = renderLineChart(
+        investChart,
+        'investChart',
+        timeline.map(x => x.year + '年'),
+        [
+          {
+            label:'評価額',
+            data: timeline.map(x => Math.round(x.balance)),
+            borderColor:'#2563eb',
+            backgroundColor:'rgba(37,99,235,.12)',
+            fill:true,
+            tension:.25,
+            pointRadius:2
+          },
+          {
+            label:'元本',
+            data: timeline.map(x => Math.round(x.principal)),
+            borderColor:'#64748b',
+            tension:.2,
+            pointRadius:0
+          }
+        ]
+      );
+    }
+
+    function saveInvestmentPlan(){
+      if (!lastInvestResult) runInvestment();
+      if (!lastInvestResult) return;
+
+      const plans = loadLS(STORAGE_KEYS.investPlans, []);
+      plans.unshift({
+        id: lastInvestResult.id,
+        name: `${lastInvestResult.mode} / ${lastInvestResult.years}年 / ${pct(lastInvestResult.netAnnualRate)}`,
+        data: lastInvestResult,
+        ts: nowTs()
+      });
+      saveLS(STORAGE_KEYS.investPlans, plans.slice(0, LIMITS.compareMax));
+      renderInvestmentCompare();
+    }
+
+    function deleteInvestmentPlan(id){
+      const plans = loadLS(STORAGE_KEYS.investPlans, []).filter(x => x.id !== id);
+      saveLS(STORAGE_KEYS.investPlans, plans);
+      renderInvestmentCompare();
+    }
+
+    function renderInvestmentCompare(){
+      const wrap = document.getElementById('investCompareWrap');
+      const plans = loadLS(STORAGE_KEYS.investPlans, []);
+
+      if (!plans.length){
+        wrap.innerHTML = '<div class="small">保存なし</div>';
+        if (investCompareChart) investCompareChart.destroy();
+        return;
+      }
+
+      wrap.innerHTML = `
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>名前</th>
+              <th>元本</th>
+              <th>評価額</th>
+              <th>(税引後)</th>
+              <th>利益</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            ${plans.map(p=>`
+              <tr>
+                <td>${escapeHtml(p.name)}</td>
+                <td>${yen(p.data.principal)}</td>
+                <td>${yen(p.data.finalValue)}</td>
+                <td>(${yen(p.data.afterTax)})</td>
+                <td class="${p.data.profit >= 0 ? 'positive':'negative'}">${yen(p.data.profit)}</td>
+                <td><button class="ghost" onclick="deleteInvestmentPlan('${p.id}')">削除</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+
+      const maxYears = Math.max(...plans.map(p => p.data.timeline.length));
+      const labels = Array.from({length:maxYears}, (_,i)=>`${i+1}年`);
+      const datasets = plans.map((p, idx)=>({
+        label: p.name,
+        data: labels.map((_,i)=> p.data.timeline[i] ? Math.round(p.data.timeline[i].balance) : null),
+        borderColor: CHART_COLORS[idx % CHART_COLORS.length],
+        backgroundColor: CHART_COLORS[idx % CHART_COLORS.length],
+        tension:.25,
+        pointRadius:2,
+        fill:false
+      }));
+
+      investCompareChart = renderLineChart(
+        investCompareChart,
+        'investCompareChart',
+        labels,
+        datasets
+      );
+    }
+
+    function pmt(principal, monthlyRate, months){
+      if (months <= 0) return 0;
+      if (monthlyRate === 0) return principal / months;
+      return principal * monthlyRate * Math.pow(1 + monthlyRate, months) / (Math.pow(1 + monthlyRate, months) - 1);
+    }
+
+    function runLoan(){
+      const amount = getNum('loanAmount');
+      const annualRate = getNum('loanRate');
+      const years = Math.max(0, Math.floor(getNum('loanYears')));
+      const bonusFreq = parseInt(document.getElementById('loanBonusFreq').value,10) || 0;
+      const bonusAmountPerTime = getNum('loanBonusAmount');
+
+      if (amount <= 0 || years <= 0){
+        setLoanResult(null);
+        return;
+      }
+
+      const months = years * 12;
+      const monthlyRate = annualRate / 100 / 12;
+      const bonusMonthsTotal = years * bonusFreq;
+      const bonusPrincipal = Math.min(amount, bonusAmountPerTime * bonusMonthsTotal);
+      const monthlyPrincipal = amount - bonusPrincipal;
+
+      const monthlyPay = pmt(monthlyPrincipal, monthlyRate, months);
+      const bonusPay = bonusFreq > 0 && bonusMonthsTotal > 0 ? pmt(bonusPrincipal, monthlyRate, bonusMonthsTotal) : 0;
+
+      let balMonthly = monthlyPrincipal;
+      let balBonus = bonusPrincipal;
+      let totalPaid = 0;
+      let totalInterest = 0;
+      const timeline = [];
+
+      for (let m = 1; m <= months; m++){
+        let payThisMonth = 0;
+        let interestThisMonth = 0;
+
+        if (balMonthly > 0){
+          const interest = balMonthly * monthlyRate;
+          let principalPart = monthlyPay - interest;
+          if (m === months || principalPart > balMonthly) principalPart = balMonthly;
+          balMonthly -= principalPart;
+          payThisMonth += principalPart + interest;
+          interestThisMonth += interest;
+        }
+
+        const monthInYear = ((m - 1) % 12) + 1;
+        const isBonusMonth = bonusFreq === 1
+          ? monthInYear === 12
+          : bonusFreq === 2
+            ? (monthInYear === 6 || monthInYear === 12)
+            : false;
+
+        if (isBonusMonth && balBonus > 0){
+          const bonusInterest = balBonus * monthlyRate;
+          let bonusPrincipalPart = bonusPay - bonusInterest;
+          if (bonusPrincipalPart > balBonus) bonusPrincipalPart = balBonus;
+          balBonus -= bonusPrincipalPart;
+          payThisMonth += bonusPrincipalPart + bonusInterest;
+          interestThisMonth += bonusInterest;
+        }
+
+        totalPaid += payThisMonth;
+        totalInterest += interestThisMonth;
+
+        if (m % 12 === 0 || m === months){
+          timeline.push({
+            year: Math.ceil(m / 12),
+            balance: Math.max(0, balMonthly + balBonus)
+          });
+        }
+      }
+
+      lastLoanResult = {
+        id: uid(),
+        amount, annualRate, years, bonusFreq, bonusAmountPerTime,
+        monthlyPay, bonusPay, totalPaid, totalInterest, timeline, ts: nowTs()
+      };
+
+      setLoanResult(lastLoanResult);
+      renderLoanChart(timeline);
+      renderLoanCompare();
+      saveInputs();
+    }
+
+    function setLoanResult(r){
+      if (!r){
+        document.getElementById('loanMonthlyPayment').textContent = '-';
+        document.getElementById('loanBonusPayment').textContent = '-';
+        document.getElementById('loanTotalPayment').textContent = '-';
+        document.getElementById('loanTotalInterest').textContent = '-';
+        return;
+      }
+      document.getElementById('loanMonthlyPayment').textContent = yen(r.monthlyPay);
+      document.getElementById('loanBonusPayment').textContent = r.bonusFreq > 0 ? yen(r.monthlyPay + r.bonusPay) : yen(r.monthlyPay);
+      document.getElementById('loanTotalPayment').textContent = yen(r.totalPaid);
+      document.getElementById('loanTotalInterest').textContent = yen(r.totalInterest);
+    }
+
+    function renderLoanChart(timeline){
+      loanChart = renderLineChart(
+        loanChart,
+        'loanChart',
+        timeline.map(x=>x.year+'年'),
+        [{
+          label:'残高',
+          data: timeline.map(x=>Math.round(x.balance)),
+          borderColor:'#2563eb',
+          backgroundColor:'rgba(37,99,235,.12)',
+          fill:true,
+          tension:.25,
+          pointRadius:2
+        }]
+      );
+    }
+
+    function saveLoanPlan(){
+      if (!lastLoanResult) runLoan();
+      if (!lastLoanResult) return;
+
+      const plans = loadLS(STORAGE_KEYS.loanPlans, []);
+      plans.unshift({
+        id:lastLoanResult.id,
+        name:`${lastLoanResult.years}年 / ${pct(lastLoanResult.annualRate)} / ${lastLoanResult.bonusFreq ? '賞与あり':'賞与なし'}`,
+        data:lastLoanResult,
+        ts:nowTs()
+      });
+      saveLS(STORAGE_KEYS.loanPlans, plans.slice(0, LIMITS.compareMax));
+      renderLoanCompare();
+    }
+
+    function deleteLoanPlan(id){
+      const plans = loadLS(STORAGE_KEYS.loanPlans, []).filter(x=>x.id !== id);
+      saveLS(STORAGE_KEYS.loanPlans, plans);
+      renderLoanCompare();
+    }
+
+    function renderLoanCompare(){
+      const wrap = document.getElementById('loanCompareWrap');
+      const plans = loadLS(STORAGE_KEYS.loanPlans, []);
+
+      if (!plans.length){
+        wrap.innerHTML = '<div class="small">保存なし</div>';
+        if (loanCompareChart) loanCompareChart.destroy();
+        return;
+      }
+
+      wrap.innerHTML = `
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>名前</th>
+              <th>毎月</th>
+              <th>ボーナス月</th>
+              <th>総返済</th>
+              <th>利息</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            ${plans.map(p=>`
+              <tr>
+                <td>${escapeHtml(p.name)}</td>
+                <td>${yen(p.data.monthlyPay)}</td>
+                <td>${p.data.bonusFreq > 0 ? yen(p.data.monthlyPay + p.data.bonusPay) : yen(p.data.monthlyPay)}</td>
+                <td>${yen(p.data.totalPaid)}</td>
+                <td>${yen(p.data.totalInterest)}</td>
+                <td><button class="ghost" onclick="deleteLoanPlan('${p.id}')">削除</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+
+      const maxYears = Math.max(...plans.map(p => p.data.timeline.length));
+      const labels = Array.from({length:maxYears}, (_,i)=>`${i+1}年`);
+      const datasets = plans.map((p, idx)=>({
+        label: p.name,
+        data: labels.map((_,i)=> p.data.timeline[i] ? Math.round(p.data.timeline[i].balance) : null),
+        borderColor: CHART_COLORS[idx % CHART_COLORS.length],
+        backgroundColor: CHART_COLORS[idx % CHART_COLORS.length],
+        tension:.25,
+        pointRadius:2,
+        fill:false
+      }));
+
+      loanCompareChart = renderLineChart(
+        loanCompareChart,
+        'loanCompareChart',
+        labels,
+        datasets
+      );
+    }
+
+    function runWithdraw(){
+      const initial = getNum('wdInitial');
+      const monthly = getNum('wdMonthly');
+      const rate = getNum('wdRate');
+      const fee = getNum('wdFee');
+
+      if (initial <= 0 || monthly <= 0){
+        setWithdrawResult(null);
+        return;
+      }
+
+      const netAnnualRate = rate - fee;
+      const monthlyRate = netAnnualRate / 100 / 12;
+
+      let balance = initial;
+      let month = 0;
+      let totalOut = 0;
+      const timeline = [];
+      const maxMonths = 1200;
+
+      while (balance > 0 && month < maxMonths){
+        balance *= (1 + monthlyRate);
+        balance -= monthly;
+        month++;
+        totalOut += monthly;
+
+        if (month % 12 === 0 || balance <= 0){
+          timeline.push({
+            year: Math.ceil(month / 12),
+            balance: Math.max(0, balance)
+          });
+        }
+      }
+
+      lastWithdrawResult = {
+        id: uid(),
+        initial, monthly, rate, fee, netAnnualRate, months: month,
+        totalOut, lastBalance: Math.max(0, balance), timeline, ts: nowTs()
+      };
+
+      setWithdrawResult(lastWithdrawResult);
+      renderWithdrawChart(timeline);
+      renderWithdrawCompare();
+      saveInputs();
+    }
+
+    function setWithdrawResult(r){
+      if (!r){
+        document.getElementById('wdMonths').textContent = '-';
+        document.getElementById('wdNetRate').textContent = '-';
+        document.getElementById('wdTotalOut').textContent = '-';
+        document.getElementById('wdLastBalance').textContent = '-';
+        return;
+      }
+      document.getElementById('wdMonths').textContent = `${r.months.toLocaleString('ja-JP')}ヶ月 / ${monthsToJa(r.months)}`;
+      document.getElementById('wdNetRate').textContent = pct(r.netAnnualRate);
+      document.getElementById('wdTotalOut').textContent = yen(r.totalOut);
+      document.getElementById('wdLastBalance').textContent = yen(r.lastBalance);
+    }
+
+    function renderWithdrawChart(timeline){
+      withdrawChart = renderLineChart(
+        withdrawChart,
+        'withdrawChart',
+        timeline.map(x=>x.year+'年'),
+        [{
+          label:'残高',
+          data: timeline.map(x=>Math.round(x.balance)),
+          borderColor:'#2563eb',
+          backgroundColor:'rgba(37,99,235,.12)',
+          fill:true,
+          tension:.25,
+          pointRadius:2
+        }]
+      );
+    }
+
+    function saveWithdrawPlan(){
+      if (!lastWithdrawResult) runWithdraw();
+      if (!lastWithdrawResult) return;
+
+      const plans = loadLS(STORAGE_KEYS.withdrawPlans, []);
+      plans.unshift({
+        id:lastWithdrawResult.id,
+        name:`${yen(lastWithdrawResult.initial)} / ${yen(lastWithdrawResult.monthly)} / ${pct(lastWithdrawResult.netAnnualRate)}`,
+        data:lastWithdrawResult,
+        ts:nowTs()
+      });
+      saveLS(STORAGE_KEYS.withdrawPlans, plans.slice(0, LIMITS.compareMax));
+      renderWithdrawCompare();
+    }
+
+    function deleteWithdrawPlan(id){
+      const plans = loadLS(STORAGE_KEYS.withdrawPlans, []).filter(x=>x.id !== id);
+      saveLS(STORAGE_KEYS.withdrawPlans, plans);
+      renderWithdrawCompare();
+    }
+
+    function renderWithdrawCompare(){
+      const wrap = document.getElementById('withdrawCompareWrap');
+      const plans = loadLS(STORAGE_KEYS.withdrawPlans, []);
+
+      if (!plans.length){
+        wrap.innerHTML = '<div class="small">保存なし</div>';
+        if (withdrawCompareChart) withdrawCompareChart.destroy();
+        return;
+      }
+
+      wrap.innerHTML = `
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>名前</th>
+              <th>持つ期間</th>
+              <th>実質年利</th>
+              <th>累計取り崩し</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            ${plans.map(p=>`
+              <tr>
+                <td>${escapeHtml(p.name)}</td>
+                <td>${p.data.months.toLocaleString('ja-JP')}ヶ月 / ${monthsToJa(p.data.months)}</td>
+                <td>${pct(p.data.netAnnualRate)}</td>
+                <td>${yen(p.data.totalOut)}</td>
+                <td><button class="ghost" onclick="deleteWithdrawPlan('${p.id}')">削除</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+
+      const maxYears = Math.max(...plans.map(p => p.data.timeline.length));
+      const labels = Array.from({length:maxYears}, (_,i)=>`${i+1}年`);
+      const datasets = plans.map((p, idx)=>({
+        label: p.name,
+        data: labels.map((_,i)=> p.data.timeline[i] ? Math.round(p.data.timeline[i].balance) : null),
+        borderColor: CHART_COLORS[idx % CHART_COLORS.length],
+        backgroundColor: CHART_COLORS[idx % CHART_COLORS.length],
+        tension:.25,
+        pointRadius:2,
+        fill:false
+      }));
+
+      withdrawCompareChart = renderLineChart(
+        withdrawCompareChart,
+        'withdrawCompareChart',
+        labels,
+        datasets
+      );
+    }
+
+    function calculateAssetsFromInputs(){
+      const assets = {
+        現金: getNum('assetCash'),
+        預金: getNum('assetDeposit'),
+        投資: getNum('assetInvest'),
+        NISA: getNum('assetNisa'),
+        iDeCo等: getNum('assetPension'),
+        保険: getNum('assetInsurance'),
+        その他資産: getNum('assetOther')
+      };
+
+      const debts = {
+        住宅ローン: getNum('debtHome'),
+        その他負債: getNum('debtOther')
+      };
+
+      const totalAssets = Object.values(assets).reduce((a,b)=>a+b,0);
+      const totalDebts = Object.values(debts).reduce((a,b)=>a+b,0);
+      const netWorth = totalAssets - totalDebts;
+
+      return { assets, debts, totalAssets, totalDebts, netWorth };
+    }
+
+    function runAssets(){
+      const cur = calculateAssetsFromInputs();
+      const history = loadLS(STORAGE_KEYS.assetHistory, []);
+      const prev = history.length ? history[0] : null;
+      const diff = prev ? cur.netWorth - prev.netWorth : 0;
+
+      document.getElementById('assetTotalAssets').textContent = yen(cur.totalAssets);
+      document.getElementById('assetTotalDebts').textContent = yen(cur.totalDebts);
+      document.getElementById('assetNetWorth').textContent = yen(cur.netWorth);
+
+      const diffEl = document.getElementById('assetDiff');
+      diffEl.textContent = prev ? yen(diff) : '初回';
+      diffEl.className = 'value ' + (prev ? (diff >= 0 ? 'positive' : 'negative') : '');
+
+      renderAssetStackChart(cur);
+      saveInputs();
+    }
+
+    function renderAssetStackChart(cur){
+      const ctx = document.getElementById('assetStackChart').getContext('2d');
+      if (assetStackChart) assetStackChart.destroy();
+
+      const assetLabels = Object.keys(cur.assets);
+      const debtLabels = Object.keys(cur.debts);
+      const datasets = [];
+
+      const debtColors = ['#dc2626','#f97316','#fb7185','#ef4444'];
+      const assetColors = ['#2563eb','#059669','#0ea5e9','#7c3aed','#14b8a6','#84cc16','#f59e0b'];
+
+      debtLabels.forEach((label, idx)=>{
+        datasets.push({
+          label,
+          data:[cur.debts[label], 0],
+          backgroundColor: debtColors[idx % debtColors.length],
+          stack:'debt'
+        });
+      });
+
+      assetLabels.forEach((label, idx)=>{
+        datasets.push({
+          label,
+          data:[0, cur.assets[label]],
+          backgroundColor: assetColors[idx % assetColors.length],
+          stack:'asset'
+        });
+      });
+
+      assetStackChart = new Chart(ctx,{
+        type:'bar',
+        data:{
+          labels:['負債','資産'],
+          datasets
+        },
+        options:{
+          responsive:true,
+          plugins:{
+            legend:{position:'bottom'}
+          },
+          scales:{
+            x:{stacked:true},
+            y:{
+              stacked:true,
+              ticks:{
+                callback:v=>Number(v).toLocaleString('ja-JP') + '円'
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function saveAssetSnapshot(){
+      const cur = calculateAssetsFromInputs();
+      const history = loadLS(STORAGE_KEYS.assetHistory, []);
+      history.unshift({
+        id: uid(),
+        ts: nowTs(),
+        ...cur
+      });
+      saveLS(STORAGE_KEYS.assetHistory, history.slice(0, LIMITS.assetHistoryMax));
+      runAssets();
+      renderAssetHistory();
+    }
+
+    function deleteAssetSnapshot(id){
+      const history = loadLS(STORAGE_KEYS.assetHistory, []).filter(x=>x.id !== id);
+      saveLS(STORAGE_KEYS.assetHistory, history);
+      renderAssetHistory();
+      runAssets();
+    }
+
+    function renderAssetHistory(){
+      const wrap = document.getElementById('assetHistoryWrap');
+      const history = loadLS(STORAGE_KEYS.assetHistory, []);
+
+      if (!history.length){
+        wrap.innerHTML = '<div class="small">記録なし</div>';
+        return;
+      }
+
+      wrap.innerHTML = history.map((item, idx)=>{
+        const prev = history[idx + 1];
+        const diff = prev ? item.netWorth - prev.netWorth : null;
+        return `
+          <div class="item">
+            <div class="item-top">
+              <div>
+                <div class="item-name">${fmtDate(item.ts)}</div>
+                <div class="item-meta">
+                  総資産 ${yen(item.totalAssets)} / 総負債 ${yen(item.totalDebts)} / 純資産 ${yen(item.netWorth)}
+                  ${diff !== null ? ` / 差 ${diff >= 0 ? '+' : ''}${yen(diff)}` : ''}
+                </div>
+              </div>
+            </div>
+            <div class="item-actions">
+              <button class="ghost" onclick="deleteAssetSnapshot('${item.id}')">削除</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function hideSplash(){
+      const splash = document.getElementById('splash');
+      if (!splash) return;
+      splash.classList.add('hide');
+      setTimeout(()=>{
+        splash.style.display = 'none';
+      }, 500);
+    }
+
+    function init(){
+      setupCommaInputs(commaInputIds);
+      loadInputs();
+
+      calcExpression = loadLS(STORAGE_KEYS.calcState, { expression: '' }).expression || '';
+      updateCalcDisplay(calcExpression ? formatCalcPreview(calcExpression) : '0');
+
+      renderCalcHistory();
+      renderInvestmentCompare();
+      renderLoanCompare();
+      renderWithdrawCompare();
+      renderAssetHistory();
+      runAssets();
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js');
+      });
+    }
+
+    window.addEventListener('load', () => {
+      init();
+      setTimeout(hideSplash, 550);
+    });
+</script>
+</body>
+</html>
+
